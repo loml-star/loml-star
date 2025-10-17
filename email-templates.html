@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Power BI Data Email Templates</title>
+    <style>
+        .template-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            font-family: Arial, sans-serif;
+        }
+        .template {
+            border: 1px solid #ddd;
+            margin: 20px 0;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        .template h3 {
+            color: #333;
+            margin-top: 0;
+        }
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin: 10px 0;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background-color: #f2f2f2;
+            font-weight: bold;
+        }
+        .modern-table {
+            border: none;
+            border-collapse: separate;
+            border-spacing: 0;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .modern-table th {
+            background-color: #0078d4;
+            color: white;
+            padding: 12px;
+        }
+        .modern-table td {
+            padding: 12px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        .modern-table tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        .zebra-table tr:nth-child(even) {
+            background-color: #f9f9f9;
+        }
+        .highlight-high {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        .highlight-medium {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        .highlight-low {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+    </style>
+</head>
+<body>
+    <div class="template-container">
+        <h1>Power BI Data Email Templates</h1>
+        
+        <div class="template">
+            <h3>Template 1: Basic Table</h3>
+            <p>Simple table with basic styling for straightforward data presentation.</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Sales</th>
+                        <th>Region</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Product A</td>
+                        <td>$1,200</td>
+                        <td>North</td>
+                        <td>2024-01-15</td>
+                    </tr>
+                    <tr>
+                        <td>Product B</td>
+                        <td>$850</td>
+                        <td>South</td>
+                        <td>2024-01-16</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="template">
+            <h3>Template 2: Modern Styled Table</h3>
+            <p>Professional table with modern styling and better visual hierarchy.</p>
+            <table class="modern-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Sales</th>
+                        <th>Region</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Product A</td>
+                        <td>$1,200</td>
+                        <td>North</td>
+                        <td>2024-01-15</td>
+                    </tr>
+                    <tr>
+                        <td>Product B</td>
+                        <td>$850</td>
+                        <td>South</td>
+                        <td>2024-01-16</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="template">
+            <h3>Template 3: Zebra Striped Table</h3>
+            <p>Table with alternating row colors for better readability.</p>
+            <table class="zebra-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Sales</th>
+                        <th>Region</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Product A</td>
+                        <td>$1,200</td>
+                        <td>North</td>
+                        <td>2024-01-15</td>
+                    </tr>
+                    <tr>
+                        <td>Product B</td>
+                        <td>$850</td>
+                        <td>South</td>
+                        <td>2024-01-16</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="template">
+            <h3>Template 4: Conditional Formatting</h3>
+            <p>Table with conditional highlighting based on values.</p>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Sales</th>
+                        <th>Status</th>
+                        <th>Region</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Product A</td>
+                        <td class="highlight-high">$1,200</td>
+                        <td class="highlight-high">High</td>
+                        <td>North</td>
+                    </tr>
+                    <tr>
+                        <td>Product B</td>
+                        <td class="highlight-medium">$850</td>
+                        <td class="highlight-medium">Medium</td>
+                        <td>South</td>
+                    </tr>
+                    <tr>
+                        <td>Product C</td>
+                        <td class="highlight-low">$300</td>
+                        <td class="highlight-low">Low</td>
+                        <td>East</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>
