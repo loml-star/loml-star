@@ -1,0 +1,137 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {
+      "$connections": {
+        "defaultValue": {},
+        "type": "Object"
+      }
+    },
+    "triggers": {
+      "manual": {
+        "type": "Request",
+        "kind": "PowerApp",
+        "inputs": {
+          "schema": {
+            "type": "object",
+            "properties": {
+              "ReportId": {
+                "type": "string",
+                "title": "Power BI Report ID"
+              },
+              "DatasetId": {
+                "type": "string",
+                "title": "Power BI Dataset ID"
+              },
+              "TableName": {
+                "type": "string",
+                "title": "Table Name to Extract"
+              },
+              "EmailRecipients": {
+                "type": "string",
+                "title": "Email Recipients (comma-separated)"
+              },
+              "EmailSubject": {
+                "type": "string",
+                "title": "Email Subject"
+              }
+            }
+          }
+        }
+      }
+    },
+    "actions": {
+      "Get_Power_BI_Data": {
+        "type": "ApiConnection",
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['powerbi']['connectionId']"
+            }
+          },
+          "method": "get",
+          "path": "/v1.0/myorg/groups/@{encodeURIComponent(triggerBody()['GroupId'])}/datasets/@{encodeURIComponent(triggerBody()['DatasetId'])}/executeQueries",
+          "queries": {
+            "queries": "@{json(concat('[{\"query\": \"EVALUATE ', triggerBody()['TableName'], '\"}]'))}"
+          }
+        },
+        "runAfter": {}
+      },
+      "Transform_Data": {
+        "type": "Compose",
+        "inputs": {
+          "value": "@{body('Get_Power_BI_Data')['results'][0]['tables'][0]['rows']}",
+          "metadata": {
+            "description": "Extract rows from Power BI response"
+          }
+        },
+        "runAfter": {
+          "Get_Power_BI_Data": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Create_HTML_Table": {
+        "type": "Compose",
+        "inputs": {
+          "value": "@{concat('<table border=\"1\" style=\"border-collapse: collapse; width: 100%; font-family: Arial, sans-serif;\">', '<thead><tr style=\"background-color: #f2f2f2;\">', join(select(body('Get_Power_BI_Data')['results'][0]['tables'][0]['columns'], item()['name']), '</th><th>'), '</th></tr></thead>', '<tbody>', join(select(body('Transform_Data'), concat('<tr>', join(item(), '</td><td>'), '</td></tr>')), ''), '</tbody>', '</table>')}"
+        },
+        "runAfter": {
+          "Transform_Data": [
+            "Succeeded"
+          ]
+        }
+      },
+      "Send_Email": {
+        "type": "ApiConnection",
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['office365']['connectionId']"
+            }
+          },
+          "method": "post",
+          "path": "/v2/Mail",
+          "body": {
+            "To": "@{triggerBody()['EmailRecipients']}",
+            "Subject": "@{triggerBody()['EmailSubject']}",
+            "Body": "@{concat('<h2>Power BI Data Report</h2><p>Please find the requested data below:</p>', body('Create_HTML_Table'), '<p><br>Generated on: ', utcNow(), '</p>')}",
+            "Importance": "Normal"
+          }
+        },
+        "runAfter": {
+          "Create_HTML_Table": [
+            "Succeeded"
+          ]
+        }
+      }
+    },
+    "outputs": {
+      "DataRows": {
+        "type": "array",
+        "value": "@body('Transform_Data')"
+      },
+      "EmailSent": {
+        "type": "boolean",
+        "value": "@equals(outputs('Send_Email')['statusCode'], 202)"
+      }
+    }
+  },
+  "parameters": {
+    "$connections": {
+      "value": {
+        "powerbi": {
+          "connectionId": "/subscriptions/{subscription-id}/resourceGroups/{resource-group}/providers/Microsoft.Web/connections/powerbi",
+          "connectionName": "powerbi",
+          "id": "/subscriptions/{subscription-id}/providers/Microsoft.Web/locations/{location}/managedApis/powerbi"
+        },
+        "office365": {
+          "connectionId": "/subscriptions/{subscription-id}/resourceGroups/{resource-group}/providers/Microsoft.Web/connections/office365",
+          "connectionName": "office365",
+          "id": "/subscriptions/{subscription-id}/providers/Microsoft.Web/locations/{location}/managedApis/office365"
+        }
+      }
+    }
+  }
+}

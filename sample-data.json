@@ -1,0 +1,216 @@
+{
+  "sample_datasets": {
+    "sales_data": {
+      "description": "Sample sales data for testing the Power Automate flow",
+      "table_name": "SalesData",
+      "columns": [
+        {"name": "ProductID", "type": "Integer", "description": "Unique product identifier"},
+        {"name": "ProductName", "type": "String", "description": "Name of the product"},
+        {"name": "Category", "type": "String", "description": "Product category"},
+        {"name": "SalesAmount", "type": "Decimal", "description": "Sales amount in USD"},
+        {"name": "Quantity", "type": "Integer", "description": "Number of units sold"},
+        {"name": "Region", "type": "String", "description": "Sales region"},
+        {"name": "SalesDate", "type": "DateTime", "description": "Date of sale"},
+        {"name": "SalesRep", "type": "String", "description": "Sales representative name"}
+      ],
+      "sample_rows": [
+        {
+          "ProductID": 1,
+          "ProductName": "Laptop Pro 15",
+          "Category": "Electronics",
+          "SalesAmount": 1299.99,
+          "Quantity": 2,
+          "Region": "North America",
+          "SalesDate": "2024-01-15T00:00:00Z",
+          "SalesRep": "John Smith"
+        },
+        {
+          "ProductID": 2,
+          "ProductName": "Wireless Mouse",
+          "Category": "Accessories",
+          "SalesAmount": 29.99,
+          "Quantity": 5,
+          "Region": "Europe",
+          "SalesDate": "2024-01-16T00:00:00Z",
+          "SalesRep": "Maria Garcia"
+        },
+        {
+          "ProductID": 3,
+          "ProductName": "Office Chair",
+          "Category": "Furniture",
+          "SalesAmount": 199.99,
+          "Quantity": 1,
+          "Region": "Asia Pacific",
+          "SalesDate": "2024-01-17T00:00:00Z",
+          "SalesRep": "David Chen"
+        },
+        {
+          "ProductID": 4,
+          "ProductName": "Monitor 24\"",
+          "Category": "Electronics",
+          "SalesAmount": 299.99,
+          "Quantity": 3,
+          "Region": "North America",
+          "SalesDate": "2024-01-18T00:00:00Z",
+          "SalesRep": "Sarah Johnson"
+        },
+        {
+          "ProductID": 5,
+          "ProductName": "Desk Lamp",
+          "Category": "Furniture",
+          "SalesAmount": 49.99,
+          "Quantity": 4,
+          "Region": "Europe",
+          "SalesDate": "2024-01-19T00:00:00Z",
+          "SalesRep": "Michael Brown"
+        }
+      ]
+    },
+    "financial_data": {
+      "description": "Sample financial data for testing financial reporting",
+      "table_name": "FinancialData",
+      "columns": [
+        {"name": "AccountID", "type": "Integer", "description": "Account identifier"},
+        {"name": "AccountName", "type": "String", "description": "Account name"},
+        {"name": "AccountType", "type": "String", "description": "Type of account (Asset, Liability, Equity, Revenue, Expense)"},
+        {"name": "Balance", "type": "Decimal", "description": "Account balance"},
+        {"name": "Currency", "type": "String", "description": "Currency code"},
+        {"name": "LastUpdated", "type": "DateTime", "description": "Last update timestamp"},
+        {"name": "Department", "type": "String", "description": "Department responsible"}
+      ],
+      "sample_rows": [
+        {
+          "AccountID": 1001,
+          "AccountName": "Cash and Cash Equivalents",
+          "AccountType": "Asset",
+          "Balance": 150000.00,
+          "Currency": "USD",
+          "LastUpdated": "2024-01-20T00:00:00Z",
+          "Department": "Finance"
+        },
+        {
+          "AccountID": 1002,
+          "AccountName": "Accounts Receivable",
+          "AccountType": "Asset",
+          "Balance": 75000.00,
+          "Currency": "USD",
+          "LastUpdated": "2024-01-20T00:00:00Z",
+          "Department": "Sales"
+        },
+        {
+          "AccountID": 2001,
+          "AccountName": "Accounts Payable",
+          "AccountType": "Liability",
+          "Balance": 45000.00,
+          "Currency": "USD",
+          "LastUpdated": "2024-01-20T00:00:00Z",
+          "Department": "Procurement"
+        },
+        {
+          "AccountID": 3001,
+          "AccountName": "Revenue - Product Sales",
+          "AccountType": "Revenue",
+          "Balance": 500000.00,
+          "Currency": "USD",
+          "LastUpdated": "2024-01-20T00:00:00Z",
+          "Department": "Sales"
+        },
+        {
+          "AccountID": 4001,
+          "AccountName": "Operating Expenses",
+          "AccountType": "Expense",
+          "Balance": 125000.00,
+          "Currency": "USD",
+          "LastUpdated": "2024-01-20T00:00:00Z",
+          "Department": "Operations"
+        }
+      ]
+    }
+  },
+  "test_scenarios": {
+    "scenario_1_basic_extraction": {
+      "name": "Basic Data Extraction",
+      "description": "Extract all data from a table without any transformations",
+      "dax_query": "EVALUATE SalesData",
+      "expected_columns": ["ProductID", "ProductName", "Category", "SalesAmount", "Quantity", "Region", "SalesDate", "SalesRep"],
+      "expected_row_count": 5
+    },
+    "scenario_2_filtered_data": {
+      "name": "Filtered Data Extraction",
+      "description": "Extract only high-value sales (>$100)",
+      "dax_query": "EVALUATE FILTER(SalesData, [SalesAmount] > 100)",
+      "expected_columns": ["ProductID", "ProductName", "Category", "SalesAmount", "Quantity", "Region", "SalesDate", "SalesRep"],
+      "expected_row_count": 3
+    },
+    "scenario_3_aggregated_data": {
+      "name": "Aggregated Data",
+      "description": "Group sales by category and calculate totals",
+      "dax_query": "EVALUATE SUMMARIZE(SalesData, [Category], \"TotalSales\", SUM([SalesAmount]), \"TotalQuantity\", SUM([Quantity]))",
+      "expected_columns": ["Category", "TotalSales", "TotalQuantity"],
+      "expected_row_count": 3
+    },
+    "scenario_4_date_filtered": {
+      "name": "Date Filtered Data",
+      "description": "Extract sales from the last 7 days",
+      "dax_query": "EVALUATE FILTER(SalesData, [SalesDate] >= TODAY() - 7)",
+      "expected_columns": ["ProductID", "ProductName", "Category", "SalesAmount", "Quantity", "Region", "SalesDate", "SalesRep"],
+      "expected_row_count": 5
+    },
+    "scenario_5_top_products": {
+      "name": "Top Products by Sales",
+      "description": "Get top 3 products by sales amount",
+      "dax_query": "EVALUATE TOPN(3, SalesData, [SalesAmount], DESC)",
+      "expected_columns": ["ProductID", "ProductName", "Category", "SalesAmount", "Quantity", "Region", "SalesDate", "SalesRep"],
+      "expected_row_count": 3
+    }
+  },
+  "email_test_cases": {
+    "test_case_1": {
+      "name": "Basic Email Test",
+      "recipients": "test@example.com",
+      "subject": "Daily Sales Report - Test",
+      "expected_content": "HTML table with sales data",
+      "expected_formatting": "Basic table with headers and data rows"
+    },
+    "test_case_2": {
+      "name": "Multiple Recipients Test",
+      "recipients": "manager@example.com, analyst@example.com, director@example.com",
+      "subject": "Weekly Financial Summary",
+      "expected_content": "HTML table with financial data",
+      "expected_formatting": "Modern styled table with conditional formatting"
+    },
+    "test_case_3": {
+      "name": "Large Dataset Test",
+      "recipients": "data-team@example.com",
+      "subject": "Monthly Data Export",
+      "expected_content": "HTML table with pagination or summary",
+      "expected_formatting": "Zebra striped table for better readability"
+    }
+  },
+  "performance_benchmarks": {
+    "small_dataset": {
+      "description": "Dataset with < 100 rows",
+      "expected_execution_time": "< 30 seconds",
+      "memory_usage": "Low",
+      "email_delivery_time": "< 1 minute"
+    },
+    "medium_dataset": {
+      "description": "Dataset with 100-1000 rows",
+      "expected_execution_time": "< 2 minutes",
+      "memory_usage": "Medium",
+      "email_delivery_time": "< 2 minutes"
+    },
+    "large_dataset": {
+      "description": "Dataset with > 1000 rows",
+      "expected_execution_time": "< 5 minutes",
+      "memory_usage": "High",
+      "email_delivery_time": "< 3 minutes",
+      "recommendations": [
+        "Consider data pagination",
+        "Use aggregation to reduce row count",
+        "Implement data filtering",
+        "Consider using Power BI paginated reports for very large datasets"
+      ]
+    }
+  }
+}

@@ -1,0 +1,60 @@
+{
+  "transformation_examples": {
+    "basic_filtering": {
+      "description": "Filter data based on specific criteria",
+      "dax_query": "EVALUATE FILTER(TableName, [ColumnName] > 100)",
+      "power_automate_expression": "filter(body('Get_Power_BI_Data')['results'][0]['tables'][0]['rows'], greater(item()['ColumnName'], 100))"
+    },
+    "aggregation": {
+      "description": "Group and aggregate data",
+      "dax_query": "EVALUATE SUMMARIZE(TableName, [GroupColumn], \"Total\", SUM([ValueColumn]))",
+      "power_automate_expression": "groupBy(body('Transform_Data'), item()['GroupColumn'], 'Total', sum(item()['ValueColumn']))"
+    },
+    "date_filtering": {
+      "description": "Filter data by date range",
+      "dax_query": "EVALUATE FILTER(TableName, [DateColumn] >= DATE(2024, 1, 1) && [DateColumn] <= DATE(2024, 12, 31))",
+      "power_automate_expression": "filter(body('Transform_Data'), and(greaterOrEquals(item()['DateColumn'], '2024-01-01'), lessOrEquals(item()['DateColumn'], '2024-12-31')))"
+    },
+    "top_n_records": {
+      "description": "Get top N records by value",
+      "dax_query": "EVALUATE TOPN(10, TableName, [ValueColumn], DESC)",
+      "power_automate_expression": "take(sort(body('Transform_Data'), item()['ValueColumn'], 'desc'), 10)"
+    },
+    "calculated_columns": {
+      "description": "Add calculated columns to the data",
+      "dax_query": "EVALUATE ADDCOLUMNS(TableName, \"Profit_Margin\", [Revenue] - [Cost])",
+      "power_automate_expression": "select(body('Transform_Data'), addProperty(item(), 'Profit_Margin', sub(item()['Revenue'], item()['Cost'])))"
+    },
+    "pivot_style_transformation": {
+      "description": "Transform data into pivot table format",
+      "dax_query": "EVALUATE SUMMARIZECOLUMNS([Category], [Region], \"Total_Sales\", SUM([Sales]))",
+      "power_automate_expression": "groupBy(body('Transform_Data'), concat(item()['Category'], ' - ', item()['Region']), 'Total_Sales', sum(item()['Sales']))"
+    }
+  },
+  "advanced_transformations": {
+    "conditional_formatting": {
+      "description": "Apply conditional formatting to highlight important values",
+      "power_automate_expression": "select(body('Transform_Data'), if(greater(item()['Value'], 1000), addProperty(item(), 'Status', 'High'), if(greater(item()['Value'], 500), addProperty(item(), 'Status', 'Medium'), addProperty(item(), 'Status', 'Low'))))"
+    },
+    "data_validation": {
+      "description": "Validate data and flag issues",
+      "power_automate_expression": "select(body('Transform_Data'), addProperty(item(), 'Validation_Status', if(and(greater(item()['Value'], 0), not(empty(item()['Name']))), 'Valid', 'Invalid')))"
+    },
+    "ranking": {
+      "description": "Add ranking to records",
+      "power_automate_expression": "select(sort(body('Transform_Data'), item()['Value'], 'desc'), addProperty(item(), 'Rank', add(indexOf(sort(body('Transform_Data'), item()['Value'], 'desc'), item()), 1)))"
+    }
+  },
+  "email_formatting_options": {
+    "html_table_styles": {
+      "basic": "border: 1px solid #ddd; border-collapse: collapse; width: 100%;",
+      "modern": "border: none; border-collapse: separate; border-spacing: 0; width: 100%; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 4px rgba(0,0,0,0.1);",
+      "zebra_striped": "border: 1px solid #ddd; border-collapse: collapse; width: 100%; background-color: #f9f9f9;"
+    },
+    "conditional_styling": {
+      "high_value": "background-color: #d4edda; color: #155724;",
+      "medium_value": "background-color: #fff3cd; color: #856404;",
+      "low_value": "background-color: #f8d7da; color: #721c24;"
+    }
+  }
+}
