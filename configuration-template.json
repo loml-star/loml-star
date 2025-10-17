@@ -1,0 +1,51 @@
+{
+  "powerbi_configuration": {
+    "tenant_id": "YOUR_TENANT_ID",
+    "client_id": "YOUR_CLIENT_ID", 
+    "client_secret": "YOUR_CLIENT_SECRET",
+    "workspace_id": "YOUR_WORKSPACE_ID",
+    "dataset_id": "YOUR_DATASET_ID",
+    "table_name": "YourTableName"
+  },
+  "email_configuration": {
+    "recipients": [
+      "recipient1@company.com",
+      "recipient2@company.com"
+    ],
+    "subject_template": "Power BI Data Report - {current_date}",
+    "sender_name": "Power BI Automation"
+  },
+  "schedule_configuration": {
+    "frequency": "Day",
+    "interval": 1,
+    "start_time": "09:00:00",
+    "time_zone": "UTC"
+  },
+  "data_configuration": {
+    "max_rows": 100,
+    "dax_query": "EVALUATE TOPN(100, 'YourTableName')",
+    "columns": [
+      {
+        "name": "Column1",
+        "display_name": "First Column",
+        "format": "text"
+      },
+      {
+        "name": "Column2", 
+        "display_name": "Second Column",
+        "format": "number"
+      },
+      {
+        "name": "Column3",
+        "display_name": "Third Column", 
+        "format": "date"
+      }
+    ]
+  },
+  "email_template": {
+    "header_color": "#3498db",
+    "table_style": "modern",
+    "include_summary": true,
+    "include_footer": true
+  }
+}

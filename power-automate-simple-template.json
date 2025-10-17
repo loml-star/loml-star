@@ -1,0 +1,216 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "parameters": {},
+    "triggers": {
+      "Recurrence": {
+        "recurrence": {
+          "frequency": "Day",
+          "interval": 1,
+          "startTime": "2024-01-01T09:00:00.000Z",
+          "timeZone": "UTC"
+        },
+        "type": "Recurrence"
+      }
+    },
+    "actions": {
+      "Initialize_variable_-_Current_Date": {
+        "runAfter": {},
+        "type": "InitializeVariable",
+        "inputs": {
+          "variables": [
+            {
+              "name": "CurrentDate",
+              "type": "string",
+              "value": "@formatDateTime(utcNow(), 'yyyy-MM-dd')"
+            }
+          ]
+        }
+      },
+      "Initialize_variable_-_HTML_Table": {
+        "runAfter": {
+          "Initialize_variable_-_Current_Date": [
+            "Succeeded"
+          ]
+        },
+        "type": "InitializeVariable",
+        "inputs": {
+          "variables": [
+            {
+              "name": "HTMLTable",
+              "type": "string",
+              "value": ""
+            }
+          ]
+        }
+      },
+      "HTTP_-_Get_Access_Token": {
+        "runAfter": {
+          "Initialize_variable_-_HTML_Table": [
+            "Succeeded"
+          ]
+        },
+        "type": "Http",
+        "inputs": {
+          "method": "POST",
+          "uri": "https://login.microsoftonline.com/YOUR_TENANT_ID/oauth2/v2.0/token",
+          "headers": {
+            "Content-Type": "application/x-www-form-urlencoded"
+          },
+          "body": "client_id=YOUR_CLIENT_ID&client_secret=YOUR_CLIENT_SECRET&scope=https://analysis.windows.net/powerbi/api/.default&grant_type=client_credentials"
+        }
+      },
+      "Parse_JSON_-_Access_Token": {
+        "runAfter": {
+          "HTTP_-_Get_Access_Token": [
+            "Succeeded"
+          ]
+        },
+        "type": "ParseJson",
+        "inputs": {
+          "content": "@body('HTTP_-_Get_Access_Token')",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "access_token": {
+                "type": "string"
+              },
+              "token_type": {
+                "type": "string"
+              },
+              "expires_in": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      },
+      "HTTP_-_Get_Power_BI_Data": {
+        "runAfter": {
+          "Parse_JSON_-_Access_Token": [
+            "Succeeded"
+          ]
+        },
+        "type": "Http",
+        "inputs": {
+          "method": "POST",
+          "uri": "https://api.powerbi.com/v1.0/myorg/groups/YOUR_WORKSPACE_ID/datasets/YOUR_DATASET_ID/executeQueries",
+          "headers": {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer @{body('Parse_JSON_-_Access_Token')?['access_token']}"
+          },
+          "body": {
+            "queries": [
+              {
+                "query": "EVALUATE TOPN(10, 'YourTableName')"
+              }
+            ],
+            "serializerSettings": {
+              "includeNulls": true
+            }
+          }
+        }
+      },
+      "Parse_JSON_-_Power_BI_Data": {
+        "runAfter": {
+          "HTTP_-_Get_Power_BI_Data": [
+            "Succeeded"
+          ]
+        },
+        "type": "ParseJson",
+        "inputs": {
+          "content": "@body('HTTP_-_Get_Power_BI_Data')",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "results": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "tables": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "rows": {
+                            "type": "array"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "Apply_to_each_-_Build_Table_Rows": {
+        "foreach": "@body('Parse_JSON_-_Power_BI_Data')?['results']?[0]?['tables']?[0]?['rows']",
+        "actions": {
+          "Append_to_string_variable": {
+            "runAfter": {},
+            "type": "AppendToStringVariable",
+            "inputs": {
+              "name": "HTMLTable",
+              "value": "<tr><td>@{items('Apply_to_each_-_Build_Table_Rows')?[0]}</td><td>@{items('Apply_to_each_-_Build_Table_Rows')?[1]}</td><td>@{items('Apply_to_each_-_Build_Table_Rows')?[2]}</td></tr>"
+            }
+          }
+        },
+        "runAfter": {
+          "Parse_JSON_-_Power_BI_Data": [
+            "Succeeded"
+          ]
+        },
+        "type": "Foreach"
+      },
+      "Compose_-_Email_Body": {
+        "runAfter": {
+          "Apply_to_each_-_Build_Table_Rows": [
+            "Succeeded"
+          ]
+        },
+        "type": "Compose",
+        "inputs": "<!DOCTYPE html>\n<html>\n<head>\n    <style>\n        body { font-family: Arial, sans-serif; margin: 20px; }\n        .header { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; }\n        table { border-collapse: collapse; width: 100%; margin-top: 20px; }\n        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }\n        th { background-color: #3498db; color: white; }\n        tr:nth-child(even) { background-color: #f2f2f2; }\n    </style>\n</head>\n<body>\n    <div class='header'>\n        <h2>Power BI Data Report</h2>\n        <p>Generated on: @{variables('CurrentDate')}</p>\n    </div>\n    <table>\n        <thead>\n            <tr>\n                <th>Column 1</th>\n                <th>Column 2</th>\n                <th>Column 3</th>\n            </tr>\n        </thead>\n        <tbody>\n            @{variables('HTMLTable')}\n        </tbody>\n    </table>\n</body>\n</html>"
+      },
+      "Send_an_email_(V2)": {
+        "runAfter": {
+          "Compose_-_Email_Body": [
+            "Succeeded"
+          ]
+        },
+        "type": "ApiConnection",
+        "inputs": {
+          "host": {
+            "connection": {
+              "name": "@parameters('$connections')['office365']['connectionId']"
+            }
+          },
+          "method": "post",
+          "path": "/v2/Mail",
+          "body": {
+            "To": "recipient@company.com",
+            "Subject": "Power BI Data Report - @{variables('CurrentDate')}",
+            "Body": "@outputs('Compose_-_Email_Body')",
+            "Importance": "Normal",
+            "IsHtml": true
+          }
+        }
+      }
+    },
+    "outputs": {}
+  },
+  "parameters": {
+    "$connections": {
+      "value": {
+        "office365": {
+          "connectionId": "/subscriptions/{subscription-id}/resourceGroups/{resource-group-name}/providers/Microsoft.Web/connections/office365",
+          "connectionName": "office365",
+          "id": "/subscriptions/{subscription-id}/providers/Microsoft.Web/locations/{location}/managedApis/office365"
+        }
+      }
+    }
+  }
+}
