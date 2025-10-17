@@ -1,0 +1,224 @@
+{
+  "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+  "contentVersion": "1.0.0.0",
+  "parameters": {
+    "powerbi_workspace_id": {
+      "type": "string",
+      "defaultValue": "YOUR_WORKSPACE_ID",
+      "metadata": {
+        "description": "Power BI Workspace ID where your dataset is located"
+      }
+    },
+    "powerbi_dataset_id": {
+      "type": "string", 
+      "defaultValue": "YOUR_DATASET_ID",
+      "metadata": {
+        "description": "Power BI Dataset ID to query data from"
+      }
+    },
+    "email_recipients": {
+      "type": "string",
+      "defaultValue": "recipient@company.com",
+      "metadata": {
+        "description": "Email recipients (comma-separated for multiple recipients)"
+      }
+    },
+    "email_subject": {
+      "type": "string",
+      "defaultValue": "Power BI Data Report - {current_date}",
+      "metadata": {
+        "description": "Email subject line"
+      }
+    }
+  },
+  "triggers": {
+    "Recurrence": {
+      "type": "Recurrence",
+      "recurrence": {
+        "frequency": "Day",
+        "interval": 1,
+        "startTime": "2024-01-01T09:00:00Z",
+        "timeZone": "UTC"
+      },
+      "metadata": {
+        "description": "Trigger the flow daily at 9 AM UTC. Adjust frequency and interval as needed."
+      }
+    }
+  },
+  "actions": {
+    "Initialize_Current_Date": {
+      "type": "InitializeVariable",
+      "inputs": {
+        "variables": [
+          {
+            "name": "CurrentDate",
+            "type": "string",
+            "value": "@{formatDateTime(utcNow(), 'yyyy-MM-dd')}"
+          }
+        ]
+      },
+      "runAfter": {}
+    },
+    "Initialize_HTML_Table": {
+      "type": "InitializeVariable", 
+      "inputs": {
+        "variables": [
+          {
+            "name": "HTMLTable",
+            "type": "string",
+            "value": ""
+          }
+        ]
+      },
+      "runAfter": {
+        "Initialize_Current_Date": ["Succeeded"]
+      }
+    },
+    "Get_PowerBI_Data": {
+      "type": "Http",
+      "inputs": {
+        "method": "POST",
+        "uri": "https://api.powerbi.com/v1.0/myorg/groups/@{parameters('powerbi_workspace_id')}/datasets/@{parameters('powerbi_dataset_id')}/executeQueries",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer @{body('Get_Access_Token')?['access_token']}"
+        },
+        "body": {
+          "queries": [
+            {
+              "query": "EVALUATE TOPN(100, 'YourTableName')"
+            }
+          ],
+          "serializerSettings": {
+            "includeNulls": true
+          }
+        }
+      },
+      "runAfter": {
+        "Get_Access_Token": ["Succeeded"]
+      },
+      "metadata": {
+        "description": "Execute DAX query to get data from Power BI dataset. Modify the query as needed."
+      }
+    },
+    "Get_Access_Token": {
+      "type": "Http",
+      "inputs": {
+        "method": "POST",
+        "uri": "https://login.microsoftonline.com/common/oauth2/v2.0/token",
+        "headers": {
+          "Content-Type": "application/x-www-form-urlencoded"
+        },
+        "body": "client_id=YOUR_CLIENT_ID&client_secret=YOUR_CLIENT_SECRET&scope=https://analysis.windows.net/powerbi/api/.default&grant_type=client_credentials"
+      },
+      "runAfter": {
+        "Initialize_HTML_Table": ["Succeeded"]
+      },
+      "metadata": {
+        "description": "Get OAuth token for Power BI API access. Replace with your app registration credentials."
+      }
+    },
+    "Parse_PowerBI_Response": {
+      "type": "ParseJson",
+      "inputs": {
+        "content": "@body('Get_PowerBI_Data')",
+        "schema": {
+          "type": "object",
+          "properties": {
+            "results": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tables": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "rows": {
+                          "type": "array"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "runAfter": {
+        "Get_PowerBI_Data": ["Succeeded"]
+      }
+    },
+    "Transform_Data": {
+      "type": "Compose",
+      "inputs": {
+        "transformed_data": "@body('Parse_PowerBI_Response')?['results']?[0]?['tables']?[0]?['rows']"
+      },
+      "runAfter": {
+        "Parse_PowerBI_Response": ["Succeeded"]
+      },
+      "metadata": {
+        "description": "Extract and transform the data from Power BI response"
+      }
+    },
+    "Apply_to_each_Row": {
+      "type": "Foreach",
+      "foreach": "@outputs('Transform_Data')?['transformed_data']",
+      "actions": {
+        "Append_to_HTML_Table": {
+          "type": "AppendToStringVariable",
+          "inputs": {
+            "name": "HTMLTable",
+            "value": "<tr><td>@{items('Apply_to_each_Row')?[0]}</td><td>@{items('Apply_to_each_Row')?[1]}</td><td>@{items('Apply_to_each_Row')?[2]}</td></tr>"
+          }
+        }
+      },
+      "runAfter": {
+        "Transform_Data": ["Succeeded"]
+      },
+      "metadata": {
+        "description": "Loop through each row and build HTML table. Adjust column indices based on your data structure."
+      }
+    },
+    "Create_HTML_Email_Body": {
+      "type": "Compose",
+      "inputs": {
+        "email_body": "<!DOCTYPE html>\n<html>\n<head>\n    <style>\n        body { font-family: Arial, sans-serif; margin: 20px; }\n        .header { color: #2c3e50; border-bottom: 2px solid #3498db; padding-bottom: 10px; }\n        .summary { background-color: #f8f9fa; padding: 15px; border-radius: 5px; margin: 20px 0; }\n        table { border-collapse: collapse; width: 100%; margin-top: 20px; }\n        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }\n        th { background-color: #3498db; color: white; font-weight: bold; }\n        tr:nth-child(even) { background-color: #f2f2f2; }\n        tr:hover { background-color: #e8f4f8; }\n        .footer { margin-top: 30px; font-size: 12px; color: #7f8c8d; }\n    </style>\n</head>\n<body>\n    <div class='header'>\n        <h2>Power BI Data Report</h2>\n        <p>Generated on: @{variables('CurrentDate')}</p>\n    </div>\n    \n    <div class='summary'>\n        <h3>Summary</h3>\n        <p>This report contains the latest data from your Power BI dataset.</p>\n        <p>Total records: @{length(outputs('Transform_Data')?['transformed_data'])}</p>\n    </div>\n    \n    <table>\n        <thead>\n            <tr>\n                <th>Column 1</th>\n                <th>Column 2</th>\n                <th>Column 3</th>\n            </tr>\n        </thead>\n        <tbody>\n            @{variables('HTMLTable')}\n        </tbody>\n    </table>\n    \n    <div class='footer'>\n        <p>This report was automatically generated by Power Automate.</p>\n        <p>For questions or issues, please contact your system administrator.</p>\n    </div>\n</body>\n</html>"
+      },
+      "runAfter": {
+        "Apply_to_each_Row": ["Succeeded"]
+      }
+    },
+    "Send_Email": {
+      "type": "ApiConnection",
+      "inputs": {
+        "host": {
+          "connection": {
+            "name": "@parameters('$connections')['office365']['connectionId']"
+          }
+        },
+        "method": "post",
+        "path": "/v2/Mail",
+        "body": {
+          "To": "@parameters('email_recipients')",
+          "Subject": "@replace(parameters('email_subject'), '{current_date}', variables('CurrentDate'))",
+          "Body": "@outputs('Create_HTML_Email_Body')?['email_body']",
+          "Importance": "Normal",
+          "IsHtml": true
+        }
+      },
+      "runAfter": {
+        "Create_HTML_Email_Body": ["Succeeded"]
+      }
+    }
+  },
+  "outputs": {},
+  "parameters": {
+    "$connections": {
+      "defaultValue": {},
+      "type": "Object"
+    }
+  }
+}
