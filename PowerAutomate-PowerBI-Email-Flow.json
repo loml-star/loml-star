@@ -1,0 +1,167 @@
+{
+  "name": "Power BI Data to Email Table",
+  "description": "Automated flow to extract data from Power BI, transform it, and send as HTML table via email",
+  "trigger": {
+    "type": "Recurrence",
+    "interval": 1,
+    "frequency": "Day",
+    "startTime": "2025-10-17T08:00:00Z",
+    "note": "This flow runs daily at 8:00 AM. You can change the frequency to Hour, Week, or Month as needed."
+  },
+  "actions": [
+    {
+      "name": "Get_Power_BI_Dataset",
+      "type": "PowerBI.GetDataset",
+      "inputs": {
+        "workspace": "@parameters('WorkspaceId')",
+        "dataset": "@parameters('DatasetId')"
+      },
+      "note": "Replace WorkspaceId and DatasetId with your actual Power BI workspace and dataset IDs"
+    },
+    {
+      "name": "Run_Power_BI_Query",
+      "type": "PowerBI.ExecuteQuery",
+      "inputs": {
+        "workspace": "@parameters('WorkspaceId')",
+        "dataset": "@parameters('DatasetId')",
+        "query": {
+          "queries": [
+            {
+              "query": "EVALUATE TOPN(100, 'YourTableName')",
+              "note": "Replace 'YourTableName' with your actual table name. Use DAX query to filter/transform data."
+            }
+          ]
+        }
+      },
+      "runAfter": {
+        "Get_Power_BI_Dataset": ["Succeeded"]
+      }
+    },
+    {
+      "name": "Parse_JSON_Response",
+      "type": "ParseJson",
+      "inputs": {
+        "content": "@body('Run_Power_BI_Query')?['results']?[0]?['tables']?[0]?['rows']",
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "Column1": {"type": "string"},
+              "Column2": {"type": "number"},
+              "Column3": {"type": "string"},
+              "note": "Update these properties to match your actual Power BI data columns"
+            }
+          }
+        }
+      },
+      "runAfter": {
+        "Run_Power_BI_Query": ["Succeeded"]
+      }
+    },
+    {
+      "name": "Initialize_HTML_Table_Variable",
+      "type": "InitializeVariable",
+      "inputs": {
+        "variables": [
+          {
+            "name": "HTMLTable",
+            "type": "string",
+            "value": ""
+          }
+        ]
+      },
+      "runAfter": {
+        "Parse_JSON_Response": ["Succeeded"]
+      }
+    },
+    {
+      "name": "Apply_Data_Transformations",
+      "type": "Select",
+      "inputs": {
+        "from": "@body('Parse_JSON_Response')",
+        "select": {
+          "Product": "@item()?['Column1']",
+          "Sales": "@formatNumber(item()?['Column2'], 'C2')",
+          "Status": "@if(greater(item()?['Column2'], 1000), 'High', 'Low')",
+          "Date": "@formatDateTime(item()?['Column3'], 'yyyy-MM-dd')",
+          "note": "Transform data: format numbers, add conditional logic, format dates, etc."
+        }
+      },
+      "runAfter": {
+        "Initialize_HTML_Table_Variable": ["Succeeded"]
+      }
+    },
+    {
+      "name": "Create_HTML_Table",
+      "type": "Table",
+      "inputs": {
+        "from": "@body('Apply_Data_Transformations')",
+        "format": "HTML",
+        "columns": [
+          {
+            "header": "Product",
+            "value": "@item()?['Product']"
+          },
+          {
+            "header": "Sales",
+            "value": "@item()?['Sales']"
+          },
+          {
+            "header": "Status",
+            "value": "@item()?['Status']"
+          },
+          {
+            "header": "Date",
+            "value": "@item()?['Date']"
+          }
+        ]
+      },
+      "runAfter": {
+        "Apply_Data_Transformations": ["Succeeded"]
+      }
+    },
+    {
+      "name": "Send_Email",
+      "type": "Office365.SendEmailV2",
+      "inputs": {
+        "to": "@parameters('RecipientEmail')",
+        "subject": "Power BI Data Report - @{formatDateTime(utcNow(), 'yyyy-MM-dd')}",
+        "body": "<html><head><style>table {border-collapse: collapse; width: 100%; font-family: Arial, sans-serif;} th {background-color: #0078D4; color: white; padding: 12px; text-align: left; border: 1px solid #ddd;} td {padding: 8px; border: 1px solid #ddd;} tr:nth-child(even) {background-color: #f2f2f2;} tr:hover {background-color: #e0e0e0;}</style></head><body><h2>Power BI Data Report</h2><p>Report generated on: @{formatDateTime(utcNow(), 'yyyy-MM-dd HH:mm:ss')}</p><p>Total records: @{length(body('Apply_Data_Transformations'))}</p>@{body('Create_HTML_Table')}<br/><p style='color: #666; font-size: 12px;'>This is an automated report from Power Automate.</p></body></html>",
+        "importance": "Normal",
+        "isHtml": true
+      },
+      "runAfter": {
+        "Create_HTML_Table": ["Succeeded"]
+      }
+    }
+  ],
+  "parameters": {
+    "WorkspaceId": {
+      "type": "String",
+      "defaultValue": "YOUR-WORKSPACE-ID",
+      "description": "Power BI Workspace GUID"
+    },
+    "DatasetId": {
+      "type": "String",
+      "defaultValue": "YOUR-DATASET-ID",
+      "description": "Power BI Dataset GUID"
+    },
+    "RecipientEmail": {
+      "type": "String",
+      "defaultValue": "recipient@example.com",
+      "description": "Email address to send the report to"
+    }
+  },
+  "implementation_notes": {
+    "connection_requirements": [
+      "Power BI connection with appropriate permissions",
+      "Office 365 Outlook connection"
+    ],
+    "permissions_needed": [
+      "Power BI: Read access to workspace and dataset",
+      "Office 365: Send email as user"
+    ],
+    "error_handling": "Add Scope actions with Configure run after settings to handle errors gracefully"
+  }
+}
